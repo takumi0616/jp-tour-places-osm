@@ -1,0 +1,10 @@
+nwr/tourism
+nwr/historic
+nwr/amenity=restaurant,cafe,fast_food,bar,pub,biergarten,food_court,ice_cream,marketplace,place_of_worship,theatre,arts_centre,public_bath,casino,cinema
+nwr/shop
+nwr/leisure=park,garden,nature_reserve,water_park,beach_resort,marina,resort,amusement_arcade,miniature_golf
+nwr/natural=peak,volcano,beach,cave_entrance,hot_spring,geyser,arch
+nw/waterway=waterfall
+nwr/boundary=national_park
+nwr/man_made=lighthouse
+nwr/aerialway=station
