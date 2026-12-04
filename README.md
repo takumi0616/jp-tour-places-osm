@@ -1,5 +1,7 @@
 # 日本の観光の所の網（tournet/2・公開版）を OSM から作る台本
 
+ODbL 4.6 に沿って、網の作り方（台本と planet の版）を公開する置き場です。
+
 [English](README.en.md)
 
 OpenStreetMap（OSM）のデータだけから、日本の観光・食事・宿・買い物の所（places）と、所どうしの相性（edges）を作り、
@@ -19,6 +21,15 @@ OpenStreetMap（OSM）のデータだけから、日本の観光・食事・宿�
 
 planet は大きい（約 95 GB）ので、近くのミラー（https://wiki.openstreetmap.org/wiki/Planet.osm#Planet.osm_mirrors ）か BitTorrent を使ってください。
 
+## 版の対応
+
+| 網の版 | 台本（タグ・commit） | planet |
+|---|---|---|
+| 2026-12-05.2 | `v2026-12-05.2`（commit `9ebaccd`） | planet-260907 |
+
+2026-12-05.2 の manifest には repo と commit の欄がありません。台本との対応は、manifest の `build.scripts_sha256_12`（台本ごとの sha256 の頭 12 字）がタグの中のファイルと一致することで確かめられます。
+次の版からは、manifest の `build.repo` と `build.commit` に、作った時の置き場と commit が入ります。
+
 ## 要る物
 
 - osmium-tool（確かめた版 1.19.1）
@@ -36,7 +47,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 OSMIUM=osmium ./extract.sh planet-260907.osm.pbf work/
 
 # 2. 網を作る（2 分ほど）
-PYTHON=.venv/bin/python ./run_pub.sh 2026-09-07.1 work/ out/
+PYTHON=.venv/bin/python ./run_pub.sh 2026-12-05.2 work/ out/
 ```
 
 出力は `out/<版の名>/manifest.json` と `out/<版の名>/tiles/*.sqlite` です。manifest.json に区画ごとの sha256 があります。
@@ -78,7 +89,8 @@ PYTHON=.venv/bin/python ./run_pub.sh 2026-09-07.1 work/ out/
 | `PYTHON` | run_pub.sh | Python の場所（既定 `python3`） |
 | `PLANET_DATE` | world_export_pub.py | planet のデータの日付。run_pub.sh は world_poi.osm.pbf の頭から入れる（osmium extract は頭の日付を残さない） |
 | `PLANET_SOURCE` | world_export_pub.py | 元の名（既定 `OpenStreetMap planet`） |
-| `SAME_LINK` | world_dedup.py | 人が確かめて同じ所とした組の JSON（任意。`[{"ids": ["osm:n1", "osm:w2"], "why": "…"}]`） |
+| `BUILD_REPO`・`BUILD_COMMIT` | world_export_pub.py | manifest の build.repo・build.commit（既定はこの置き場の URL と、台本のある git の commit。手を加えたままなら末尾に `-dirty`） |
+| `SAME_LINK` | world_dedup.py | 人が確かめて同じ所とした組の JSON（任意。`[{"ids": ["osm:n1", "osm:w2"], "why": "…"}]`）。2026-12-05.2 では使っていない |
 
 `PLANET_DATE` と `PLANET_SOURCE` は、opening_hours のある所の `osm_src` にも書かれます。同じ planet と同じ値なら、区画のファイルの sha256 は毎回同じになります。
 

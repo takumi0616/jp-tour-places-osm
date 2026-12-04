@@ -1,5 +1,7 @@
 # Scripts to build a network of places in Japan (tournet/2, public variant) from OpenStreetMap
 
+This repository publishes how the network is built (scripts and planet version), in line with ODbL section 4.6.
+
 [日本語](README.md)
 
 These scripts build, from OpenStreetMap (OSM) data only, a set of tourist / food / lodging / shopping places in Japan
@@ -19,6 +21,15 @@ and the relations between them (edges), and write them as per-tile SQLite files.
 
 The planet file is large (about 95 GB); please use a nearby mirror (https://wiki.openstreetmap.org/wiki/Planet.osm#Planet.osm_mirrors ) or BitTorrent.
 
+## Version mapping
+
+| Network version | Scripts (tag, commit) | Planet |
+|---|---|---|
+| 2026-12-05.2 | `v2026-12-05.2` (commit `9ebaccd`) | planet-260907 |
+
+The 2026-12-05.2 manifest has no repo or commit field. Its link to the scripts can be checked by matching `build.scripts_sha256_12` (the first 12 hex digits of the sha256 of each script) in the manifest against the files at the tag.
+From the next version on, the manifest records the repository and commit used in `build.repo` and `build.commit`.
+
 ## Requirements
 
 - osmium-tool (tested with 1.19.1)
@@ -36,7 +47,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 OSMIUM=osmium ./extract.sh planet-260907.osm.pbf work/
 
 # 2. Build the network (about 2 minutes)
-PYTHON=.venv/bin/python ./run_pub.sh 2026-09-07.1 work/ out/
+PYTHON=.venv/bin/python ./run_pub.sh 2026-12-05.2 work/ out/
 ```
 
 The output is `out/<version>/manifest.json` and `out/<version>/tiles/*.sqlite`. manifest.json lists the sha256 of every tile.
@@ -78,7 +89,8 @@ An edge is stored in the tile of its `a` place (its `b` place may be in another 
 | `PYTHON` | run_pub.sh | Path to Python (default `python3`) |
 | `PLANET_DATE` | world_export_pub.py | Data date of the planet; run_pub.sh takes it from the world_poi.osm.pbf header (osmium extract drops it) |
 | `PLANET_SOURCE` | world_export_pub.py | Source name (default `OpenStreetMap planet`) |
-| `SAME_LINK` | world_dedup.py | Optional JSON of manually confirmed duplicate groups (`[{"ids": ["osm:n1", "osm:w2"], "why": "..."}]`) |
+| `BUILD_REPO`, `BUILD_COMMIT` | world_export_pub.py | build.repo and build.commit in the manifest (default: this repository URL and the git commit of the scripts, with `-dirty` appended if there are uncommitted changes) |
+| `SAME_LINK` | world_dedup.py | Optional JSON of manually confirmed duplicate groups (`[{"ids": ["osm:n1", "osm:w2"], "why": "..."}]`); not used for 2026-12-05.2 |
 
 `PLANET_DATE` and `PLANET_SOURCE` are also written into `osm_src` of places that have opening_hours. With the same planet and the same values, the tile files have the same sha256 every time.
 

@@ -4,10 +4,11 @@
 出力: OUT/<版>/manifest.json・tiles/<区画>.sqlite（places・places_rtree・edges）
 環境変数: PLANET_DATE（必須。planet のデータの日付＝pbf の頭の osmosis_replication_timestamp の日。run_pub.sh が入れる）
           PLANET_SOURCE（任意。既定 "OpenStreetMap planet"）
+          BUILD_REPO（任意。既定 https://github.com/takumi0616/jp-tour-places-osm）・BUILD_COMMIT（任意。既定は台本のある git の commit。手を加えたままなら -dirty）
           PLANET_DATE と PLANET_SOURCE は、opening_hours のある所の osm_src にも書かれる（区画のファイルの中身が変わる）
 使い方: python3 world_export_pub.py <版> <DB.sqlite> <出力の親>
 """
-import hashlib, json, os, sqlite3, sys, time, datetime
+import hashlib, json, os, sqlite3, subprocess, sys, time, datetime
 
 if len(sys.argv) < 4 or not os.environ.get("PLANET_DATE"):
     sys.exit("使い方: PLANET_DATE=YYYY-MM-DD python3 world_export_pub.py <版> <DB.sqlite> <出力の親>")
@@ -17,6 +18,22 @@ JST = datetime.timezone(datetime.timedelta(hours=9))
 PLANET = {"source": os.environ.get("PLANET_SOURCE", "OpenStreetMap planet"), "data_date": os.environ.get("PLANET_DATE")}
 SCRIPTS = ["world_build.py", "world_country.py", "jp_only.py", "world_edges.py", "world_dedup.py", "world_access.py", "world_fame.py",
            "world_export_pub.py", "../run_pub.sh", "../extract.sh", "../world_expr.txt"]
+
+
+REPO = os.environ.get("BUILD_REPO", "https://github.com/takumi0616/jp-tour-places-osm")
+
+
+def git_commit():
+    """台本のある git の commit（手を加えたままなら末尾に -dirty）。git でなければ None"""
+    if os.environ.get("BUILD_COMMIT"):
+        return os.environ["BUILD_COMMIT"]
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        h = subprocess.run(["git", "-C", here, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        dirty = subprocess.run(["git", "-C", here, "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return h + ("-dirty" if dirty else "")
 
 
 def split(c):
@@ -134,7 +151,7 @@ def main():
     man = {"format": "tournet/2", "variant": "pub", "version": VER, "made_at": datetime.datetime.now(JST).isoformat(timespec="seconds"),
            "scope": "日本だけ（country が JP。国の札の無い所は北緯 20〜46 度・東経 122〜154 度の囲み）",
            "script": {"path": "scripts/world_export_pub.py", "sha256_12": scripts.get("world_export_pub.py")},
-           "build": {"planet": PLANET, "scripts_sha256_12": scripts,
+           "build": {"repo": REPO, "commit": git_commit(), "planet": PLANET, "scripts_sha256_12": scripts,
                      "steps": "OSM planet → osmium tags-filter（world_expr.txt）→ osmium extract（北緯 20〜46・東経 122〜154）→ world_build.py（所）→ world_country.py（国）→ jp_only.py（日本だけ）→ world_edges.py（相性）→ world_dedup.py → world_access.py（入れない所）→ world_dedup.py（同じ所）→ world_fame.py（強さ）→ world_export_pub.py。台本は extract.sh・run_pub.sh"
                      },
            "counts": {"places": np_, "edges": ne_, "tiles": len(tiles)},
